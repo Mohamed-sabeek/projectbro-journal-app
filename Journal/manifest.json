@@ -1,0 +1,18 @@
+{
+    "name": "MindLog – Personal Journal",
+    "short_name": "MindLog",
+    "description": "A secure, minimal, and fast personal journal app to track your thoughts and moods.",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "background_color": "#f8f9fb",
+    "theme_color": "#6c5ce7",
+    "orientation": "portrait-primary",
+    "icons": [
+        {
+            "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✍️</text></svg>",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}

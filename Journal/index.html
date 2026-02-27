@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindLog – Your Private Personal Journal</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✍️</text></svg>">
+    <meta name="description"
+        content="A secure, minimal, and fast personal journal app to track your thoughts and moods.">
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap"
+        rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer
+        crossorigin="anonymous"></script>
+</head>
+
+<body class="light-mode">
+    <noscript>
+        <div style="padding:2rem;text-align:center;font-family:sans-serif;">
+            <h1>✍️ MindLog requires JavaScript</h1>
+            <p>Please enable JavaScript in your browser settings to use this app.</p>
+        </div>
+    </noscript>
+
+    <header class="app-header">
+        <div class="container container--header">
+            <div class="logo">
+                <span class="logo__icon" aria-hidden="true">✍️</span>
+                <h1 class="logo__text">MindLog</h1>
+            </div>
+
+            <div class="header-actions">
+                <button id="themeToggle" class="btn btn--icon" aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                    <span class="theme-icon theme-icon--sun" aria-hidden="true">☀️</span>
+                    <span class="theme-icon theme-icon--moon" aria-hidden="true">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main container" id="mainContent">
+
+
+        <section class="dashboard-grid">
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <h3 class="stat-card__label">Journal Streak</h3>
+                    <p id="streakCount" class="stat-card__value">0 days</p>
+                </div>
+                <div class="stat-card">
+                    <h3 class="stat-card__label">Total Entries</h3>
+                    <p id="totalEntries" class="stat-card__value">0</p>
+                </div>
+            </div>
+
+            <div class="analytics-section">
+                <h3 class="section-title">Mood Analytics</h3>
+                <div class="chart-container">
+                    <canvas id="moodChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="entries-section">
+            <h2 class="section-title">Your Journal</h2>
+
+            <div class="view-toggle" role="tablist" aria-label="View mode">
+                <button id="listViewBtn" class="btn btn--secondary btn--active" role="tab" aria-selected="true">📋 List
+                    View</button>
+                <button id="calendarViewBtn" class="btn btn--secondary" role="tab" aria-selected="false">📅 Calendar
+                    View</button>
+            </div>
+
+            <div id="calendarContainer" class="calendar-container" style="display: none;"></div>
+
+            <div id="dateFilterInfo" class="date-filter-info" style="display: none;"></div>
+
+            <div class="journal-controls">
+                <div class="search-bar">
+                    <label for="searchInput" class="sr-only">Search entries</label>
+                    <input type="text" id="searchInput" placeholder="Search your thoughts..."
+                        aria-label="Search entries">
+                </div>
+
+                <div class="filters">
+                    <label for="moodFilter" class="sr-only">Filter by mood</label>
+                    <select id="moodFilter" aria-label="Filter by mood">
+                        <option value="all">All Moods</option>
+                        <option value="happy">😊 Happy</option>
+                        <option value="neutral">😐 Neutral</option>
+                        <option value="sad">😔 Sad</option>
+                        <option value="angry">😠 Angry</option>
+                        <option value="excited">🤩 Excited</option>
+                    </select>
+                </div>
+
+                <button id="addEntryBtn" class="btn btn--primary" aria-haspopup="dialog" aria-controls="entryModal">
+                    <span aria-hidden="true">+</span> New Entry
+                </button>
+                <button id="secretFolderBtn" class="btn btn--secondary" aria-label="Open Secret Folder">
+                    <span aria-hidden="true">🔐</span> Secret Folder
+                </button>
+                <button id="exportBtn" class="btn btn--secondary btn--sm" aria-label="Export backup">
+                    <span aria-hidden="true">📥</span> Export
+                </button>
+                <button id="importBtn" class="btn btn--secondary btn--sm" aria-label="Import backup">
+                    <span aria-hidden="true">📤</span> Import
+                </button>
+                <input type="file" id="importFile" accept=".json" class="sr-only" aria-hidden="true">
+            </div>
+
+            <div id="entriesList" class="entries-list" aria-live="polite">
+                <!-- Entries will be injected here -->
+                <div id="emptyState" class="empty-state">
+                    <p class="empty-state__text">No entries found. Start writing today!</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Print Container (hidden, used for single-entry printing) -->
+    <div id="printContainer" class="print-container" aria-hidden="true"></div>
+
+    <!-- Entry Modal -->
+    <dialog id="entryModal" class="modal">
+        <div class="modal__container">
+            <form id="entryForm" method="dialog" class="modal__form">
+                <header class="modal__header">
+                    <h2 id="modalTitle">Create Entry</h2>
+                    <button type="button" class="btn btn--icon close-modal" aria-label="Close Modal">&times;</button>
+                </header>
+
+                <div class="modal__body">
+                    <input type="hidden" id="entryId">
+
+                    <div class="form-group">
+                        <label for="title">Title</label>
+                        <input type="text" id="title" name="title" placeholder="Give your moment a name..." required
+                            autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label>How are you feeling?</label>
+                        <div class="mood-selector">
+                            <label class="mood-option">
+                                <input type="radio" name="mood" value="happy" required>
+                                <span class="mood-icon">😊</span>
+                                <span class="mood-label">Happy</span>
+                            </label>
+                            <label class="mood-option">
+                                <input type="radio" name="mood" value="neutral">
+                                <span class="mood-icon">😐</span>
+                                <span class="mood-label">Neutral</span>
+                            </label>
+                            <label class="mood-option">
+                                <input type="radio" name="mood" value="sad">
+                                <span class="mood-icon">😔</span>
+                                <span class="mood-label">Sad</span>
+                            </label>
+                            <label class="mood-option">
+                                <input type="radio" name="mood" value="angry">
+                                <span class="mood-icon">😠</span>
+                                <span class="mood-label">Angry</span>
+                            </label>
+                            <label class="mood-option">
+                                <input type="radio" name="mood" value="excited">
+                                <span class="mood-icon">🤩</span>
+                                <span class="mood-label">Excited</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="content">What's on your mind?</label>
+                            <span id="charCount" class="char-count">0 / 1000</span>
+                        </div>
+                        <textarea id="content" name="content" rows="6" placeholder="Spill your thoughts here..."
+                            required maxlength="1000"></textarea>
+                    </div>
+
+                    <div class="form-group form-group--inline">
+                        <label class="private-toggle">
+                            <input type="checkbox" id="isPrivate" name="isPrivate" value="true">
+                            <span class="private-toggle__label">🔐 Mark as Private (Move to Secret Folder)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <footer class="modal__footer">
+                    <button type="button" class="btn btn--secondary cancel-modal">Cancel</button>
+                    <button type="submit" class="btn btn--primary" id="saveEntrySubmit">Save Entry</button>
+                </footer>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- Secret Folder Password Modal -->
+    <div id="secretModal" class="lock-screen" role="dialog" aria-label="Secret Folder Access" aria-modal="true">
+        <div class="lock-screen__card">
+            <div class="lock-screen__icon" aria-hidden="true">🔐</div>
+            <h2 class="lock-screen__title" id="secretModalTitle">Secret Folder</h2>
+            <p class="lock-screen__subtitle" id="secretModalSubtitle">Enter your secret folder password.</p>
+
+            <form id="secretForm" class="lock-screen__form">
+                <div class="form-group">
+                    <label for="secretPassword" class="sr-only">Secret Folder Password</label>
+                    <input type="password" id="secretPassword" placeholder="Enter password" required
+                        autocomplete="current-password" aria-label="Secret folder password">
+                </div>
+                <div class="form-group" id="secretConfirmGroup" style="display: none;">
+                    <label for="secretConfirm" class="sr-only">Confirm Password</label>
+                    <input type="password" id="secretConfirm" placeholder="Confirm password" autocomplete="new-password"
+                        aria-label="Confirm secret folder password">
+                </div>
+                <p id="secretError" class="lock-screen__error" role="alert" aria-live="assertive"></p>
+                <button type="submit" id="secretSubmitBtn" class="btn btn--primary lock-screen__btn">Unlock</button>
+            </form>
+
+            <div class="lock-screen__footer-actions">
+                <button type="button" id="secretResetBtn" class="lock-screen__reset">
+                    Forgot password? Reset Secret Folder
+                </button>
+                <button type="button" id="secretCloseBtn" class="lock-screen__reset" style="margin-top: 8px;">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+    <script src="script.js"></script>
+</body>
+
+</html>
